@@ -1,0 +1,31 @@
+# SkyRC NC2200 - ESP32-C3 Super Mini en el puerto del dongle Bluetooth
+#
+# El puerto USB-A del cargador es un UART 3,3 V a 115200 8N1 (no es USB).
+# Protocolo y detalles: README.md. La lógica está en core.yaml.
+#
+#   negro (GND, pin 4)              -> G
+#   blanco (D-, pin 2, TX cargador) -> RX (GPIO20)
+#   verde  (D+, pin 3, RX cargador) -> TX (GPIO21)
+#   rojo (VBUS) sin conectar: el C3 se alimenta por su USB-C.
+#
+# El log va por el USB-C (USB Serial/JTAG), así que el UART queda solo para el cargador
+# y se puede flashear y ver logs con el cargador conectado.
+
+esp32:
+  board: esp32-c3-devkitm-1
+  variant: esp32c3
+  framework:
+    type: esp-idf
+
+logger:
+  hardware_uart: USB_SERIAL_JTAG
+
+uart:
+  id: nc
+  rx_pin: GPIO20
+  tx_pin: GPIO21
+  baud_rate: 115200
+  rx_buffer_size: 256
+
+packages:
+  core: !include core.yaml

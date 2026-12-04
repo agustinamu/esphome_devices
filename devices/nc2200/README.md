@@ -78,5 +78,6 @@ guarda para cuando se cambie de modo. No hay botón de reiniciar a secas. El cam
 
 ## Pendiente
 
-- Pasar a ESP32-C3 (UART libre del USB, logs por USB).
+- Probar en hardware la versión ESP32-C3 Super Mini (`package-c3.yaml`: RX GPIO20, TX GPIO21,
+  logs por el USB-C). La lógica común está en `core.yaml`; `package.yaml` es el D1 mini.
 - El D1 mini pierde la WiFi a veces al conectar RX/TX: sin diagnosticar.
