@@ -2,8 +2,11 @@
 // Estado supuesto de una lámpara Inspire y plan de órdenes relativas para llegar a un objetivo.
 // C++ puro (tests en el PC). La lámpara no informa de su estado y el mando solo manda pasos
 // («un poco más de brillo»), así que el firmware lleva la cuenta: 8 pasos de brillo y 10 de
-// temperatura de color. Cuando no sabe dónde está un eje (al arrancar, tras «ciclo» o «luna»),
-// lo marca incierto y el siguiente cambio satura contra el tope antes de contar.
+// temperatura de color. Cuando no sabe dónde está un eje (al arrancar o tras «ciclo»), lo marca
+// incierto y el siguiente cambio satura contra el tope antes de contar.
+//
+// Luz nocturna («luna») = brillo 0: más tenue que el paso 1 y lo más cálido. Con la lámpara
+// apagada, «luna» no hace nada; desde ella, «brillo +» va al paso 1.
 
 #include <cstdint>
 #include "inspire_protocolo.h"
@@ -11,6 +14,7 @@
 namespace inspire_rf {
 
 static constexpr int PASOS_BRILLO = 8;   // 1 = mínimo
+static constexpr int NOCTURNA = 0;       // brillo de la luz nocturna
 static constexpr int PASOS_COLOR = 10;   // 1 = el más cálido
 static constexpr int MARGEN = 2;         // pulsaciones de más al saturar
 static constexpr int MAX_PLAN = 2 + (PASOS_BRILLO + MARGEN) * 2 + (PASOS_COLOR + MARGEN) * 2;
@@ -77,6 +81,19 @@ inline Plan planificar(Estado &e, bool encender, int brillo, int color) {
   if (!e.encendida || e.encendida_incierta) p.poner(ON);
   e.encendida = true;
   e.encendida_incierta = false;
+  if (brillo == NOCTURNA) {
+    // El color no se elige en luz nocturna; al salir no se sabe a cuál vuelve.
+    if (e.brillo != NOCTURNA || e.brillo_incierto) p.poner(LUNA);
+    e.brillo = NOCTURNA;
+    e.brillo_incierto = false;
+    e.color = 1;
+    e.color_incierto = true;
+    return p;
+  }
+  if (e.brillo == NOCTURNA && !e.brillo_incierto) {
+    p.poner(BRILLO_MAS);  // de la luz nocturna al paso 1
+    e.brillo = 1;
+  }
   detalle::eje(p, e.brillo, e.brillo_incierto, brillo, PASOS_BRILLO, BRILLO_MAS, BRILLO_MENOS);
   detalle::eje(p, e.color, e.color_incierto, color, PASOS_COLOR, MAS_FRIA, MAS_CALIDA);
   return p;
@@ -93,18 +110,22 @@ inline void aplicar(Estado &e, uint8_t orden) {
     case OFF:
       e.encendida = false;
       e.encendida_incierta = false;
+      if (e.brillo == NOCTURNA) e.brillo_incierto = true;  // no se sabe si vuelve en luz nocturna
       break;
     case BRILLO_MAS:
-      e.brillo = limitar(e.brillo + 1, 1, PASOS_BRILLO);
+      e.brillo = limitar(e.brillo + 1, 1, PASOS_BRILLO);  // desde la nocturna, al paso 1
       break;
     case BRILLO_MENOS:
+      if (e.brillo == NOCTURNA) e.brillo_incierto = true;  // no observado
       e.brillo = limitar(e.brillo - 1, 1, PASOS_BRILLO);
       break;
     case MAS_FRIA:
-      e.color = limitar(e.color + 1, 1, PASOS_COLOR);
-      break;
     case MAS_CALIDA:
-      e.color = limitar(e.color - 1, 1, PASOS_COLOR);
+      if (e.brillo == NOCTURNA) {  // no observado: puede que salga de la nocturna
+        e.brillo_incierto = true;
+        e.color_incierto = true;
+      }
+      e.color = limitar(e.color + (orden == MAS_FRIA ? 1 : -1), 1, PASOS_COLOR);
       break;
     case CICLO_BRILLO:
       e.brillo_incierto = true;
@@ -112,10 +133,17 @@ inline void aplicar(Estado &e, uint8_t orden) {
     case CICLO_COLOR:
       e.color_incierto = true;
       break;
-    case LUNA:  // luz nocturna: no se sabe si además enciende
-      e.encendida_incierta = true;
-      e.brillo_incierto = true;
-      e.color_incierto = true;
+    case LUNA:
+      if (!e.encendida && !e.encendida_incierta) break;  // apagada: no hace nada
+      if (e.encendida_incierta) {  // o no hizo nada (apagada) o está en luz nocturna
+        e.brillo_incierto = true;
+        e.color_incierto = true;
+        break;
+      }
+      e.brillo = NOCTURNA;
+      e.brillo_incierto = false;
+      e.color = 1;
+      e.color_incierto = true;  // al salir no se sabe a qué color vuelve
       break;
     default:  // temporizador: la lámpara se apagará sola en 30 min
       break;

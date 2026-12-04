@@ -31,16 +31,20 @@ static const float MIREDS_CALIDO = 370.0f;
 // Las primeras escrituras tras arrancar son la restauración del estado guardado, no órdenes.
 static const uint32_t ARRANQUE_MS = 5000;
 
+// Por debajo de medio paso (menos de ~6 %), luz nocturna.
+static const float BRILLO_NOCTURNA = 0.02f;
 static int paso_brillo(float b) {
   int p = (int) lroundf(b * inspire_rf::PASOS_BRILLO);
-  return p < 1 ? 1 : p > inspire_rf::PASOS_BRILLO ? inspire_rf::PASOS_BRILLO : p;
+  return p < inspire_rf::NOCTURNA ? inspire_rf::NOCTURNA : p > inspire_rf::PASOS_BRILLO ? inspire_rf::PASOS_BRILLO : p;
 }
 static int paso_color(float mireds) {
   float f = (MIREDS_CALIDO - mireds) / (MIREDS_CALIDO - MIREDS_FRIO);
   int p = 1 + (int) lroundf(f * (inspire_rf::PASOS_COLOR - 1));
   return p < 1 ? 1 : p > inspire_rf::PASOS_COLOR ? inspire_rf::PASOS_COLOR : p;
 }
-static float brillo_de(int paso) { return (float) paso / inspire_rf::PASOS_BRILLO; }
+static float brillo_de(int paso) {
+  return paso == inspire_rf::NOCTURNA ? BRILLO_NOCTURNA : (float) paso / inspire_rf::PASOS_BRILLO;
+}
 static float mireds_de(int paso) {
   return MIREDS_CALIDO - (float) (paso - 1) / (inspire_rf::PASOS_COLOR - 1) * (MIREDS_CALIDO - MIREDS_FRIO);
 }
@@ -233,6 +237,8 @@ void InspireLight::write_state(light::LightState *state) {
   }
   inspire_rf::Plan p = inspire_rf::planificar(this->estado, on, b, c);
   if (p.n > 0) this->hub_->encolar(this, p);
+  // En luz nocturna el color no se elige: HA vuelve a mostrar el cálido.
+  if (on && this->estado.brillo == inspire_rf::NOCTURNA && c != this->estado.color) this->sync_pendiente_ = true;
 }
 
 void InspireLight::oida(uint8_t orden, bool mantenida) {

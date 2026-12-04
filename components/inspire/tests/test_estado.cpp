@@ -84,9 +84,35 @@ int main() {
     CHECK(!e.encendida, "off");
     aplicar(e, CICLO_COLOR);
     CHECK(e.color_incierto && !e.brillo_incierto, "ciclo color");
+    aplicar(e, LUNA);  // apagada: la luna no hace nada
+    CHECK(!e.encendida && !e.encendida_incierta && !e.brillo_incierto && e.brillo == 8, "luna apagada");
+  }
+  {  // Luna con la lámpara encendida: brillo nocturno; brillo + va al paso 1.
+    Estado e = conocido(true, 5, 7);
     aplicar(e, LUNA);
-    CHECK(e.brillo_incierto && e.encendida_incierta, "luna");
-    // Tras luna, encender a brillo 6 manda on y satura hacia arriba.
+    CHECK(e.brillo == NOCTURNA && !e.brillo_incierto && e.color == 1 && e.color_incierto, "luna");
+    aplicar(e, BRILLO_MAS);
+    CHECK(e.brillo == 1 && !e.brillo_incierto, "B+ desde luna: %d", e.brillo);
+  }
+  {  // Desde la nocturna, HA pide brillo 4: B+ al paso 1, tres B+ más; el color satura.
+    Estado e = conocido(true, 5, 7);
+    aplicar(e, LUNA);
+    Plan p = planificar(e, true, 4, 1);
+    CHECK(p.n > 0 && p.ordenes[0] == BRILLO_MAS && cuenta(p, BRILLO_MAS) == 4 && cuenta(p, BRILLO_MENOS) == 0, "%s",
+          texto(p).c_str());
+    CHECK(cuenta(p, MAS_CALIDA) == PASOS_COLOR - 1 + MARGEN, "%s", texto(p).c_str());
+  }
+  {  // HA pide brillo 0 (luz nocturna): encender y luna; si ya lo está, nada.
+    Estado e = conocido(false, 5, 7);
+    Plan p = planificar(e, true, NOCTURNA, 3);
+    CHECK(p.n == 2 && p.ordenes[0] == ON && p.ordenes[1] == LUNA, "%s", texto(p).c_str());
+    p = planificar(e, true, NOCTURNA, 9);
+    CHECK(p.n == 0, "%s", texto(p).c_str());
+  }
+  {  // Encendido incierto + luna: ejes inciertos; encender a 6 satura hacia arriba.
+    Estado e;
+    aplicar(e, LUNA);
+    CHECK(e.brillo_incierto && e.encendida_incierta, "luna incierta");
     Plan p = planificar(e, true, 6, 5);
     CHECK(p.ordenes[0] == ON && cuenta(p, BRILLO_MAS) == PASOS_BRILLO - 1 + MARGEN && cuenta(p, BRILLO_MENOS) == 2,
           "%s", texto(p).c_str());

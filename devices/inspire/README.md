@@ -71,14 +71,17 @@ hexadecimal, como `A5 5A`). Para varias lámparas a la vez, crea un grupo de luc
   lleva la cuenta: 8 pasos de brillo y 10 de temperatura de color. Mover el brillo de 3 a 6 son tres
   pulsaciones de «brillo +»; ir al mínimo o al máximo pulsa un par de veces de más para corregir
   cualquier desajuste.
-- **Escucha el mando original**: si alguien lo usa, la luz de HA se actualiza (encender, apagar y
-  pasos sueltos). Los botones de ciclo, la luz nocturna o mantener pulsado dejan el valor «incierto»:
+- **Escucha el mando original**: si alguien lo usa, la luz de HA se actualiza (encender, apagar,
+  pasos sueltos y luz nocturna). Los botones de ciclo o mantener pulsado dejan el valor «incierto»:
   el siguiente cambio desde HA lleva antes la lámpara al tope y cuenta desde ahí.
+- **Luz nocturna** (la luna del mando): más tenue que el brillo mínimo y lo más cálida. En HA es el
+  brillo por debajo del 6 %: la luz la muestra al 2 % y bajar el brillo a ese tramo la activa. Con
+  la lámpara apagada la luna no hace nada; desde ella, «brillo +» va al paso mínimo.
 - **Tras arrancar el ESP32** el estado también es incierto: el primer cambio de brillo o color tarda
   un poco más (satura).
 - Cada pulsación tarda ~0,5 s; la primera tras un rato sin usarla, algo más (la lámpara, en reposo,
   necesita una emisión más larga para oírla).
-- Botones extra por lámpara: **luz nocturna** y **apagar en 30 min**.
+- Botones extra por lámpara: **luz nocturna** y **apagar en 30 min** (si no lo usas, desactívalo en HA).
 - Sensor **«Último mando oído»**: cada pulsación de un mando Inspire cercano, con su ID.
 
 ## Protocolo
