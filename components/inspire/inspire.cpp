@@ -3,6 +3,7 @@
 #include <cctype>
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 
 #include "esphome/core/application.h"
 #include "esphome/core/helpers.h"
@@ -51,6 +52,22 @@ static float mireds_de(int paso) {
 
 // ---------------------------------------------------------------- hub
 
+bool parsear_id(const std::string &texto, uint8_t out[2]) {
+  int n = 0, nibble = -1;
+  for (char c : texto) {
+    if (!isxdigit((unsigned char) c)) continue;
+    int v = isdigit((unsigned char) c) ? c - '0' : (tolower((unsigned char) c) - 'a' + 10);
+    if (nibble < 0) {
+      nibble = v;
+    } else {
+      out[n++] = (uint8_t) (nibble << 4 | v);
+      nibble = -1;
+      if (n == 2) return true;
+    }
+  }
+  return false;
+}
+
 void Inspire::setup() {
   this->contador_ = (uint8_t) random_uint32();  // la lámpara solo rechaza la trama idéntica a la última
   if (!this->iniciar()) {
@@ -95,23 +112,53 @@ void Inspire::loop() {
   }
 }
 
+bool Inspire::encolar_(InspireLight *luz, const uint8_t id[2], uint8_t orden) {
+  if (this->cola_.size() >= MAX_COLA) {
+    ESP_LOGW(TAG, "Cola llena: se descartan órdenes");
+    return false;
+  }
+  this->cola_.push_back({luz, {id[0], id[1]}, orden});
+  return true;
+}
+
 void Inspire::encolar(InspireLight *luz, const inspire_rf::Plan &plan) {
+  uint8_t id[2];
+  if (!luz->id(id)) {
+    ESP_LOGW(TAG, "Lámpara sin mando emparejado: no se emite");
+    return;
+  }
   for (int i = 0; i < plan.n; i++) {
-    if (this->cola_.size() >= MAX_COLA) {
-      ESP_LOGW(TAG, "Cola llena: se descartan órdenes");
+    if (!this->encolar_(luz, id, plan.ordenes[i])) {
       luz->estado.brillo_incierto = luz->estado.color_incierto = true;
       return;
     }
-    this->cola_.push_back({luz, plan.ordenes[i]});
+  }
+}
+
+void Inspire::enviar(const std::string &mando, const std::vector<int32_t> &ordenes) {
+  uint8_t id[2];
+  if (!parsear_id(mando, id)) {
+    ESP_LOGW(TAG, "enviar: mando «%s» no válido (dos bytes en hexadecimal, como «A5 5A»)", mando.c_str());
+    return;
+  }
+  for (int32_t o : ordenes) {
+    if (o < 0 || o > 0xFF || strcmp(inspire_rf::nombre_orden((uint8_t) o), "desconocida") == 0) {
+      ESP_LOGW(TAG, "enviar: orden %d desconocida, no se envía nada", (int) o);
+      return;
+    }
+  }
+  for (int32_t o : ordenes) {
+    if (!this->encolar_(nullptr, id, (uint8_t) o)) return;
+    // Las ranuras de este mando (si las hay) cuentan la orden como si la oyeran.
+    for (auto *luz : this->luces_) {
+      uint8_t lid[2];
+      if (luz->id(lid) && lid[0] == id[0] && lid[1] == id[1]) luz->oida((uint8_t) o, false);
+    }
   }
 }
 
 void Inspire::emitir_(const Pendiente &p) {
-  uint8_t id[2];
-  if (!p.luz->id(id)) {
-    ESP_LOGW(TAG, "Lámpara sin mando emparejado: no se emite %s", inspire_rf::nombre_orden(p.orden));
-    return;
-  }
+  const uint8_t *id = p.id;
   inspire_rf::Trama t{};
   t.orden = p.orden;
   t.id[0] = id[0];
@@ -122,7 +169,9 @@ void Inspire::emitir_(const Pendiente &p) {
   t.grupo = 0x01;  // la lámpara lo ignora
   uint8_t trama[inspire_rf::TAM_TRAMA];
   inspire_rf::generar(t, trama);
-  bool reposo = p.luz->ultima_emision == 0 || millis() - p.luz->ultima_emision > REPOSO_MS;
+  uint16_t clave = (uint16_t) (id[0] << 8 | id[1]);
+  auto it = this->ultima_emision_.find(clave);
+  bool reposo = it == this->ultima_emision_.end() || millis() - it->second > REPOSO_MS;
   int reps = reposo ? REPETICIONES_TRAS_REPOSO : REPETICIONES;
   if (!this->transmitir_) {
     ESP_LOGI(TAG, "(sin transmitir) %02X %02X %s contador %02X x%d", id[0], id[1], inspire_rf::nombre_orden(p.orden),
@@ -133,7 +182,7 @@ void Inspire::emitir_(const Pendiente &p) {
     ESP_LOGD(TAG, "%02X %02X %s contador %02X: %d/%d tramas en %u ms", id[0], id[1], inspire_rf::nombre_orden(p.orden),
              t.contador, ok, 3 * reps, (unsigned) (millis() - t0));
   }
-  p.luz->ultima_emision = millis();
+  this->ultima_emision_[clave] = millis();
 }
 
 void Inspire::escuchar_() {
@@ -157,6 +206,9 @@ void Inspire::tratar_(const inspire_rf::Trama &t) {
   snprintf(txt, sizeof(txt), "Mando %02X %02X: %s%s (contador %02X)", t.id[0], t.id[1], inspire_rf::nombre_orden(t.orden),
            mantenida ? " mantenido" : "", t.contador);
   ESP_LOGI(TAG, "%s · ID %02X %02X %02X %02X grupo %02X", txt, t.id[0], t.id[1], t.id[2], t.id[3], t.grupo);
+  char mando[8];
+  snprintf(mando, sizeof(mando), "%02X %02X", t.id[0], t.id[1]);
+  this->oido_.call(std::string(mando), (int) t.orden, mantenida);
 
   if (this->emparejando_ != nullptr) {
     char id[8];
@@ -204,21 +256,7 @@ light::LightTraits InspireLight::get_traits() {
 }
 
 bool InspireLight::id(uint8_t out[2]) const {
-  if (this->mando_ == nullptr) return false;
-  // Acepta «A5 5A», «A55A» o «A5 5A DF 00»: los dos primeros bytes.
-  int n = 0, nibble = -1;
-  for (char c : this->mando_->state) {
-    if (!isxdigit((unsigned char) c)) continue;
-    int v = isdigit((unsigned char) c) ? c - '0' : (tolower((unsigned char) c) - 'a' + 10);
-    if (nibble < 0) {
-      nibble = v;
-    } else {
-      out[n++] = (uint8_t) (nibble << 4 | v);
-      nibble = -1;
-      if (n == 2) return true;
-    }
-  }
-  return false;
+  return this->mando_ != nullptr && parsear_id(this->mando_->state, out);
 }
 
 void InspireLight::write_state(light::LightState *state) {

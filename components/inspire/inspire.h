@@ -1,6 +1,7 @@
 #pragma once
 
 #include <deque>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -8,7 +9,9 @@
 #include "esphome/components/light/light_state.h"
 #include "esphome/components/text/text.h"
 #include "esphome/components/text_sensor/text_sensor.h"
+#include "esphome/core/automation.h"
 #include "esphome/core/component.h"
+#include "esphome/core/helpers.h"
 #include "inspire_estado.h"
 #include "inspire_protocolo.h"
 #include "nrf24.h"
@@ -18,8 +21,11 @@ namespace inspire {
 
 class InspireLight;
 
+// ID de mando («A5 5A», «A55A» o «A5 5A DF 00»): los dos primeros bytes. false si no hay dos.
+bool parsear_id(const std::string &texto, uint8_t out[2]);
+
 // Radio compartida por todas las lámparas: cola de órdenes, emisión, escucha del mando original
-// y emparejado.
+// y emparejado. Como puente (puente.yaml), HA manda órdenes con enviar() y oye los mandos con on_oido.
 class Inspire : public Component, public Nrf24 {
  public:
   void setup() override;
@@ -35,15 +41,21 @@ class Inspire : public Component, public Nrf24 {
   void emparejar(text::Text *mando);
   // Orden suelta (luna, temporizador...) a la lámpara cuyo mando es `mando`.
   void orden(text::Text *mando, uint8_t orden);
+  // Puente: encola órdenes para el mando `mando` («A5 5A»). Las ranuras con ese mando las cuentan.
+  void enviar(const std::string &mando, const std::vector<int32_t> &ordenes);
+  // Cada pulsación nueva oída: mando («A5 5A»), orden y si es mantenida.
+  void add_on_oido(std::function<void(std::string, int, bool)> &&f) { this->oido_.add(std::move(f)); }
 
   void encolar(InspireLight *luz, const inspire_rf::Plan &plan);
   void avisar(const std::string &texto);
 
  protected:
   struct Pendiente {
-    InspireLight *luz;
+    InspireLight *luz;  // nullptr si viene de enviar()
+    uint8_t id[2];
     uint8_t orden;
   };
+  bool encolar_(InspireLight *luz, const uint8_t id[2], uint8_t orden);
   void escuchar_();
   void tratar_(const inspire_rf::Trama &t);
   void emitir_(const Pendiente &p);
@@ -55,6 +67,8 @@ class Inspire : public Component, public Nrf24 {
   std::deque<Pendiente> cola_;
   uint32_t ultima_orden_{0};
   uint8_t contador_{0};
+  std::map<uint16_t, uint32_t> ultima_emision_;  // por mando: ráfaga larga si la lámpara está en reposo
+  CallbackManager<void(std::string, int, bool)> oido_;
   // Deduplicado de lo oído: el mando repite cada pulsación decenas de veces.
   uint8_t ultima_clave_[6]{};
   uint32_t ultima_vez_oida_{0};
@@ -82,13 +96,19 @@ class InspireLight : public light::LightOutput {
   bool sincronizar_pendiente() const { return this->sync_pendiente_; }
 
   inspire_rf::Estado estado;
-  uint32_t ultima_emision{0};
 
  protected:
   Inspire *hub_{nullptr};
   text::Text *mando_{nullptr};
   light::LightState *state_{nullptr};
   bool sync_pendiente_{false};
+};
+
+class OidoTrigger : public Trigger<std::string, int, bool> {
+ public:
+  explicit OidoTrigger(Inspire *hub) {
+    hub->add_on_oido([this](std::string mando, int orden, bool mantenida) { this->trigger(mando, orden, mantenida); });
+  }
 };
 
 }  // namespace inspire
