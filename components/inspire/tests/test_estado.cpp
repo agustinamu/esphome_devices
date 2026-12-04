@@ -109,12 +109,12 @@ int main() {
     p = planificar(e, true, NOCTURNA, 9);
     CHECK(p.n == 0, "%s", texto(p).c_str());
   }
-  {  // Encendido incierto + luna: ejes inciertos; encender a 6 satura hacia arriba.
+  {  // Tras arrancar (encendido incierto) + luna: se supone nocturna; pedir brillo 6 manda on, B+ y cuenta.
     Estado e;
     aplicar(e, LUNA);
-    CHECK(e.brillo_incierto && e.encendida_incierta, "luna incierta");
+    CHECK(e.encendida && e.encendida_incierta && e.brillo == NOCTURNA && !e.brillo_incierto, "luna incierta");
     Plan p = planificar(e, true, 6, 5);
-    CHECK(p.ordenes[0] == ON && cuenta(p, BRILLO_MAS) == PASOS_BRILLO - 1 + MARGEN && cuenta(p, BRILLO_MENOS) == 2,
+    CHECK(p.ordenes[0] == ON && p.ordenes[1] == BRILLO_MAS && cuenta(p, BRILLO_MAS) == 6 && cuenta(p, BRILLO_MENOS) == 0,
           "%s", texto(p).c_str());
   }
   {  // Sincronización: tras oír B- del mando, pedir el mismo valor no genera órdenes.

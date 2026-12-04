@@ -135,11 +135,9 @@ inline void aplicar(Estado &e, uint8_t orden) {
       break;
     case LUNA:
       if (!e.encendida && !e.encendida_incierta) break;  // apagada: no hace nada
-      if (e.encendida_incierta) {  // o no hizo nada (apagada) o está en luz nocturna
-        e.brillo_incierto = true;
-        e.color_incierto = true;
-        break;
-      }
+      // Encendido incierto (tras arrancar): se supone encendida, que es cuando se usa la luna. El
+      // encendido sigue incierto, así que el siguiente cambio desde HA manda «on» por si acaso.
+      e.encendida = true;
       e.brillo = NOCTURNA;
       e.brillo_incierto = false;
       e.color = 1;
