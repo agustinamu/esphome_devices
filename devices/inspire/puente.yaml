@@ -1,25 +1,26 @@
-# Puente para la integración de Home Assistant `inspire`: HA guarda las lámparas y su estado; el
-# ESP32 solo emite y escucha. Se añade al stub junto a package.yaml (ver README).
+# Puente para la integración de Home Assistant «Inspire RF» (github.com/agustinamu/ha-inspire): HA
+# guarda las lámparas y su estado; el ESP32 solo emite y escucha. Se añade al stub junto a
+# package.yaml (ver README). Interfaz en inglés porque la documenta la integración.
 #
-# - Acción esphome.<nodo>_inspire_enviar: mando («A5 5A») y lista de órdenes (0x60-0x6F, en decimal).
-# - Evento esphome.inspire_oido por cada pulsación nueva de un mando: mando, orden, mantenida.
-#   Requiere activar «Permitir que el dispositivo realice acciones de Home Assistant» en la
-#   integración ESPHome.
+# - Acción esphome.<nodo>_inspire_send: remote («A5 5A») y commands (lista de órdenes 0x60-0x6F).
+# - Evento esphome.inspire_received por cada pulsación nueva de un mando: remote, command (decimal),
+#   held («true» si es mantenida). Requiere activar «Permitir que el dispositivo realice acciones de
+#   Home Assistant» en la integración ESPHome.
 
 inspire:
   on_oido:
     - homeassistant.event:
-        event: esphome.inspire_oido
+        event: esphome.inspire_received
         data:
-          mando: !lambda return mando;
-          orden: !lambda return to_string(orden);
-          mantenida: !lambda 'return mantenida ? "true" : "false";'
+          remote: !lambda return mando;
+          command: !lambda return to_string(orden);
+          held: !lambda 'return mantenida ? "true" : "false";'
 
 api:
   actions:
-    - action: inspire_enviar
+    - action: inspire_send
       variables:
-        mando: string
-        ordenes: int[]
+        remote: string
+        commands: int[]
       then:
-        - lambda: id(radio).enviar(mando, ordenes);
+        - lambda: id(radio).enviar(remote, commands);

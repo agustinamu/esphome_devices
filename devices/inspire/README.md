@@ -84,18 +84,19 @@ hexadecimal, como `A5 5A`). Para varias lámparas a la vez, crea un grupo de luc
 - Botones extra por lámpara: **luz nocturna** y **apagar en 30 min** (si no lo usas, desactívalo en HA).
 - Sensor **«Último mando oído»**: cada pulsación de un mando Inspire cercano, con su ID.
 
-## Puente para una integración de HA (en desarrollo)
+## Puente para la integración de HA
 
-[`puente.yaml`](puente.yaml) deja que Home Assistant mande órdenes sueltas y oiga los mandos, para
-una integración que guarde las lámparas en HA (sin ranuras fijas). Convive con las ranuras. En el stub:
+[`puente.yaml`](puente.yaml) convierte el ESP32 en un puente para la integración
+[Inspire RF](https://github.com/agustinamu/ha-inspire): las lámparas se añaden desde la interfaz de HA,
+sin ranuras ni límite. Convive con las ranuras. En el stub:
 
 ```yaml
     files: [devices/inspire/package.yaml, devices/inspire/puente.yaml]
 ```
 
-- Acción `esphome.<nodo>_inspire_enviar`: `mando` («A5 5A») y `ordenes` (lista de enteros, p. ej.
+- Acción `esphome.<nodo>_inspire_send`: `remote` («A5 5A») y `commands` (lista de enteros, p. ej.
   `[111]` = on, `[102, 102]` = dos «brillo +»; ver Protocolo).
-- Evento `esphome.inspire_oido` por cada pulsación nueva: `mando`, `orden` (decimal) y `mantenida`.
+- Evento `esphome.inspire_received` por cada pulsación nueva: `remote`, `command` (decimal) y `held`.
   Requiere activar «Permitir que el dispositivo realice acciones de Home Assistant» en la
   integración ESPHome.
 
