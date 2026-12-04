@@ -17,3 +17,6 @@ JC3248W535EN/
 
 # Virtual environment
 .venv/
+
+# Python
+__pycache__/

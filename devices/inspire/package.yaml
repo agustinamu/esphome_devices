@@ -1,0 +1,9 @@
+# Package para el ESPHome Builder: el componente `inspire` sale de este mismo repo en GitHub.
+# Guía: devices/inspire/README.md.
+external_components:
+  - source: github://agustinamu/esphome_devices@develop
+    components: [inspire]
+    refresh: 1d
+
+packages:
+  base: !include base.yaml

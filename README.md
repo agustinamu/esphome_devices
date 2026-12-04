@@ -10,6 +10,7 @@ Configuraciones ESPHome para dispositivos del hogar, usables como remote package
 | [guition-jc8048w550](devices/guition-jc8048w550/) | ESP32-S3 + Display 5" | Ejemplo básico con LVGL |
 | [guition-jc8048w550-bambu](devices/guition-jc8048w550-bambu/) | ESP32-S3 + Display 5" | Dashboard completo para Bambu Lab P1S/X1C |
 | [nc2200](devices/nc2200/) | Wemos D1 mini (ESP8266) | Cargador SkyRC NC2200 por el puerto del dongle Bluetooth |
+| [inspire](devices/inspire/) | ESP32-C3 + nRF24L01+ | Lámparas Inspire del mando RF de 2,4 GHz: una luz por lámpara, emparejado con el mando (componente `inspire`) |
 
 ## Guía de Inicio Rápido
 

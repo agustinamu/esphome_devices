@@ -1,0 +1,49 @@
+# Lámparas Inspire - ESP32-C3 SuperMini + nRF24L01+PA+LNA (adaptador HW-200)
+#
+#   C3 5V  -> VCC del HW-200 (su regulador da los 3,3 V del nRF24)    C3 GND -> GND
+#   GPIO4 -> SCK    GPIO5 -> MISO    GPIO6 -> MOSI    GPIO7 -> CSN    GPIO10 -> CE    IRQ sin conectar
+#
+# Todo lo del dispositivo menos de dónde sale el componente: lo incluyen package.yaml (componente de
+# GitHub) y test.yaml (componente local). Ranuras de lámpara en lampara.yaml.
+
+substitutions:
+  transmitir: "true"
+  nombre_1: "Lámpara 1"
+  nombre_2: "Lámpara 2"
+  nombre_3: "Lámpara 3"
+  nombre_4: "Lámpara 4"
+  # ID del mando de cada ranura («A5 5A»). Vacío: se empareja desde HA. Solo vale en el primer
+  # arranque: después manda lo guardado en el dispositivo.
+  mando_1: ""
+  mando_2: ""
+  mando_3: ""
+  mando_4: ""
+
+esp32:
+  board: esp32-c3-devkitm-1
+  framework:
+    type: arduino
+
+logger:
+
+web_server:
+  port: 80
+
+spi:
+  clk_pin: GPIO4
+  miso_pin: GPIO5
+  mosi_pin: GPIO6
+
+inspire:
+  id: radio
+  cs_pin: GPIO7
+  ce_pin: GPIO10
+  transmitir: ${transmitir}
+  ultimo_mando:
+    name: "Último mando oído"
+
+packages:
+  lampara_1: !include { file: lampara.yaml, vars: { n: 1, nombre: "${nombre_1}", mando: "${mando_1}" } }
+  lampara_2: !include { file: lampara.yaml, vars: { n: 2, nombre: "${nombre_2}", mando: "${mando_2}" } }
+  lampara_3: !include { file: lampara.yaml, vars: { n: 3, nombre: "${nombre_3}", mando: "${mando_3}" } }
+  lampara_4: !include { file: lampara.yaml, vars: { n: 4, nombre: "${nombre_4}", mando: "${mando_4}" } }

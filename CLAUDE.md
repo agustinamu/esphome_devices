@@ -50,6 +50,17 @@ devices/
   - `bambu_device_id`: ID del dispositivo Bambu
   - `bambu_prefix`: Prefijo de entidades (ej: `p1s_01p00c581002790`)
 
+### 4. Inspire (lámparas por RF 2,4 GHz)
+- **Placa**: ESP32-C3 SuperMini + nRF24L01+PA+LNA (adaptador HW-200). Pines en `devices/inspire/base.yaml`.
+- **Componente propio** `components/inspire/` (external component): hub de radio, luz con estado supuesto,
+  driver nRF24 mínimo (la librería RF24 no compila en ESPHome 2026.11). Protocolo en `inspire_protocolo.h`
+  (C++ puro).
+- `package.yaml` = componente desde GitHub + `base.yaml`; `test.yaml` (local, no se sube) = componente local +
+  `base.yaml`. Tests en el PC: `components/inspire/tests/`.
+- **No subir IDs reales de mandos**: ejemplos y tests usan IDs inventados (`A5 5A`). Los de casa van en el stub
+  del Builder o se emparejan desde HA.
+- Investigación del protocolo: repo privado `nrf24-sniffer`.
+
 ## Pinout Guition JC8048W550
 
 | Función | GPIO |

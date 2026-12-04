@@ -1,0 +1,37 @@
+# Una ranura de lámpara. vars: n (1-4), nombre, mando (ID inicial del mando, puede ir vacío).
+text:
+  - platform: template
+    id: mando_${n}
+    name: "${nombre} mando"
+    icon: mdi:remote
+    entity_category: config
+    mode: text
+    max_length: 11
+    optimistic: true
+    restore_value: true
+    initial_value: "${mando}"
+
+button:
+  - platform: template
+    name: "${nombre} emparejar"
+    icon: mdi:link-variant
+    entity_category: config
+    on_press:
+      - lambda: id(radio).emparejar(id(mando_${n}));
+  - platform: template
+    name: "${nombre} luz nocturna"
+    icon: mdi:weather-night
+    on_press:
+      - lambda: id(radio).orden(id(mando_${n}), 0x62);
+  - platform: template
+    name: "${nombre} apagar en 30 min"
+    icon: mdi:timer-outline
+    on_press:
+      - lambda: id(radio).orden(id(mando_${n}), 0x61);
+
+light:
+  - platform: inspire
+    id: luz_${n}
+    name: "${nombre}"
+    mando: mando_${n}
+    restore_mode: RESTORE_DEFAULT_OFF

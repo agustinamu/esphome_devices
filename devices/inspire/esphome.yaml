@@ -1,0 +1,33 @@
+# Copiar en el ESPHome Builder de Home Assistant (p. ej. inspire.yaml) y ajustar.
+
+substitutions:
+  # Opcional: nombres de las lámparas. Los mandos se emparejan desde HA (botón «… emparejar»).
+  nombre_1: "Lámpara 1"
+  nombre_2: "Lámpara 2"
+
+esphome:
+  name: inspire
+  friendly_name: Lámparas Inspire
+
+packages:
+  - url: https://github.com/agustinamu/esphome_devices
+    ref: develop
+    files: [devices/inspire/package.yaml]
+    refresh: 1d
+
+api:
+  encryption:
+    key: !secret api_key
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  ap:
+    ssid: "Inspire Fallback"
+    password: !secret fallback_password
+
+captive_portal:
