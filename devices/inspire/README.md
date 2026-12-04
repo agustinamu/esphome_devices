@@ -15,18 +15,35 @@ usen la misma dirección de radio es una suposición: si el tuyo no aparece al e
 - nRF24L01+ con amplificador (PA+LNA y antena SMA) y su adaptador con regulador (HW-200 o similar).
 - 7 cables cortos (26 AWG).
 
-| C3 | Adaptador nRF24 |
-|----|-----------------|
-| 5V | VCC (el regulador del adaptador da los 3,3 V: el del C3 no aguanta los picos del amplificador) |
-| GND | GND |
-| GPIO4 | SCK |
-| GPIO5 | MISO |
-| GPIO6 | MOSI |
-| GPIO7 | CSN |
-| GPIO10 | CE |
-| — | IRQ (sin conectar) |
+| Adaptador nRF24 | C3 con cables (por defecto) | C3 soldado sobre la tira del adaptador |
+|-----------------|-----------------------------|----------------------------------------|
+| VCC | 5V | 5V (cable) |
+| GND | GND | GND (cable) |
+| SCK | GPIO4 | GPIO2 |
+| MISO | GPIO5 | GPIO0 |
+| MOSI | GPIO6 | GPIO1 |
+| CSN | GPIO7 | GPIO3 |
+| CE | GPIO10 | GPIO4 |
+| IRQ | sin conectar | cortado |
 
-Suelda siguiendo la serigrafía, no la posición de los pines: el orden cambia entre lotes.
+VCC va a 5V: el regulador del adaptador da los 3,3 V, porque el del C3 no aguanta los picos del amplificador.
+Suelda siguiendo la serigrafía, no la posición de los pines: el orden cambia entre lotes. Con otro
+cableado, pon los pines en el stub:
+
+```yaml
+substitutions:
+  pin_sck: GPIO2
+  pin_miso: GPIO0
+  pin_mosi: GPIO1
+  pin_csn: GPIO3
+  pin_ce: GPIO4
+```
+
+Con el C3 soldado sobre la tira, ESPHome avisa de que GPIO2 es un pin de arranque: es normal (el
+nRF24 no lo fuerza al arrancar).
+
+Antes de montar nada encima, comprueba con el multímetro que cada pin de la tira del adaptador
+tiene continuidad con su patilla del módulo nRF24: una pista rota deja el nRF24 sin contestar.
 
 ## Instalación
 
