@@ -97,8 +97,8 @@ sin ranuras ni límite. Convive con las ranuras. En el stub:
 - Acción `esphome.<nodo>_inspire_send`: `remote` («A5 5A») y `commands` (lista de enteros, p. ej.
   `[111]` = on, `[102, 102]` = dos «brillo +»; ver Protocolo).
 - Evento `esphome.inspire_received` por cada pulsación nueva: `remote`, `command` (decimal) y `held`.
-  Requiere activar «Permitir que el dispositivo realice acciones de Home Assistant» en la
-  integración ESPHome.
+  Llega sin activar «Permitir que el dispositivo realice acciones de Home Assistant» en la
+  integración ESPHome: déjalo desactivado (probado el 5-dic-2026), el puente no llama a ninguna acción.
 
 ## Protocolo
 

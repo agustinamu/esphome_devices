@@ -4,8 +4,8 @@
 #
 # - Acción esphome.<nodo>_inspire_send: remote («A5 5A») y commands (lista de órdenes 0x60-0x6F).
 # - Evento esphome.inspire_received por cada pulsación nueva de un mando: remote, command (decimal),
-#   held («true» si es mantenida). Requiere activar «Permitir que el dispositivo realice acciones de
-#   Home Assistant» en la integración ESPHome.
+#   held («true» si es mantenida). Llega sin activar «Permitir que el dispositivo realice acciones de
+#   Home Assistant»: déjalo desactivado, el puente no llama a ninguna acción.
 
 inspire:
   on_oido:
