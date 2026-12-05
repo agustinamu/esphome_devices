@@ -14,11 +14,23 @@
 esp32:
   board: esp32-c3-devkitm-1
   variant: esp32c3
+  cpu_frequency: 80MHz   # va dentro del cargador, sin ventilación: menos calor
   framework:
     type: esp-idf
 
 logger:
   hardware_uart: USB_SERIAL_JTAG
+
+# Menos corriente al transmitir; en el C3 Super Mini además suele conectar mejor.
+wifi:
+  output_power: 8.5dB
+
+sensor:
+  # Temperatura del chip (no del aire): para vigilar el calor dentro de la carcasa.
+  - platform: internal_temperature
+    name: "Temperatura ESP"
+    entity_category: diagnostic
+    update_interval: 60s
 
 uart:
   id: nc

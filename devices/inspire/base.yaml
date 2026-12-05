@@ -23,10 +23,18 @@ substitutions:
 
 esp32:
   board: esp32-c3-devkitm-1
+  cpu_frequency: 80MHz   # el SPI va por APB (80 MHz) igual; menos consumo
   framework:
     type: arduino
 
 logger:
+
+sensor:
+  # Temperatura del chip (no del aire): para vigilar el calor dentro de la carcasa.
+  - platform: internal_temperature
+    name: "Temperatura ESP"
+    entity_category: diagnostic
+    update_interval: 60s
 
 web_server:
   port: 80

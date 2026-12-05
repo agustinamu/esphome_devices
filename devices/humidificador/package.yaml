@@ -10,10 +10,18 @@
 esp32:
   board: esp32-c3-devkitm-1
   variant: esp32c3
+  cpu_frequency: 80MHz   # solo pulsos GPIO; menos consumo
   framework:
     type: esp-idf
 
 logger:
+
+sensor:
+  # Temperatura del chip (no del aire): para vigilar el calor dentro de la carcasa.
+  - platform: internal_temperature
+    name: "Temperatura ESP"
+    entity_category: diagnostic
+    update_interval: 60s
 
 output:
   - platform: gpio
