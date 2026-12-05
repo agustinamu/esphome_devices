@@ -36,9 +36,6 @@ sensor:
     entity_category: diagnostic
     update_interval: 60s
 
-web_server:
-  port: 80
-
 spi:
   clk_pin: ${pin_sck}
   miso_pin: ${pin_miso}
