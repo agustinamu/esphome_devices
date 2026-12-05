@@ -4,8 +4,14 @@
 #   Por defecto (cables): GPIO4 -> SCK  GPIO5 -> MISO  GPIO6 -> MOSI  GPIO7 -> CSN  GPIO10 -> CE
 #   Otro cableado: cambiar las substitutions pin_* en el stub. IRQ sin conectar.
 #
-# Todo lo del dispositivo menos de dónde sale el componente: lo incluyen package.yaml (componente de
-# GitHub) y test.yaml (componente local). Ranuras de lámpara en lampara.yaml.
+# Puente para la integración de Home Assistant «Inspire RF» (github.com/agustinamu/ha-inspire): HA
+# guarda las lámparas y su estado; el ESP32 solo emite y escucha. Lo incluyen package.yaml (componente
+# de GitHub) y test.yaml (componente local). Interfaz en inglés porque la documenta la integración:
+#
+# - Acción esphome.<nodo>_inspire_send: remote («A5 5A») y commands (lista de órdenes 0x60-0x6F).
+# - Evento esphome.inspire_received por cada pulsación nueva de un mando: remote, command (decimal),
+#   held («true» si es mantenida). Llega sin activar «Permitir que el dispositivo realice acciones de
+#   Home Assistant»: déjalo desactivado, el puente no llama a ninguna acción.
 
 substitutions:
   transmitir: "true"
@@ -14,16 +20,6 @@ substitutions:
   pin_mosi: GPIO6
   pin_csn: GPIO7
   pin_ce: GPIO10
-  nombre_1: "Lámpara 1"
-  nombre_2: "Lámpara 2"
-  nombre_3: "Lámpara 3"
-  nombre_4: "Lámpara 4"
-  # ID del mando de cada ranura («A5 5A»). Vacío: se empareja desde HA. Solo vale en el primer
-  # arranque: después manda lo guardado en el dispositivo.
-  mando_1: ""
-  mando_2: ""
-  mando_3: ""
-  mando_4: ""
 
 esp32:
   board: esp32-c3-devkitm-1
@@ -45,11 +41,19 @@ inspire:
   cs_pin: ${pin_csn}
   ce_pin: ${pin_ce}
   transmitir: ${transmitir}
-  ultimo_mando:
-    name: "Último mando oído"
+  on_oido:
+    - homeassistant.event:
+        event: esphome.inspire_received
+        data:
+          remote: !lambda return mando;
+          command: !lambda return to_string(orden);
+          held: !lambda 'return mantenida ? "true" : "false";'
 
-packages:
-  lampara_1: !include { file: lampara.yaml, vars: { n: 1, nombre: "${nombre_1}", mando: "${mando_1}" } }
-  lampara_2: !include { file: lampara.yaml, vars: { n: 2, nombre: "${nombre_2}", mando: "${mando_2}" } }
-  lampara_3: !include { file: lampara.yaml, vars: { n: 3, nombre: "${nombre_3}", mando: "${mando_3}" } }
-  lampara_4: !include { file: lampara.yaml, vars: { n: 4, nombre: "${nombre_4}", mando: "${mando_4}" } }
+api:
+  actions:
+    - action: inspire_send
+      variables:
+        remote: string
+        commands: int[]
+      then:
+        - lambda: id(radio).enviar(remote, commands);

@@ -1,10 +1,5 @@
 # Copiar en el ESPHome Builder de Home Assistant (p. ej. inspire.yaml) y ajustar.
 
-substitutions:
-  # Opcional: nombres de las lámparas. Los mandos se emparejan desde HA (botón «… emparejar»).
-  nombre_1: "Lámpara 1"
-  nombre_2: "Lámpara 2"
-
 esphome:
   name: inspire
   friendly_name: Lámparas Inspire

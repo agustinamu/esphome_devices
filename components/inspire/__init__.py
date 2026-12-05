@@ -1,19 +1,19 @@
-"""Lámparas Inspire por RF 2,4 GHz con un nRF24L01+ (protocolo en inspire_protocolo.h)."""
+"""Puente RF 2,4 GHz para las lámparas Inspire con un nRF24L01+ (protocolo en inspire_protocolo.h).
+
+Las lámparas las lleva la integración de Home Assistant Inspire RF (github.com/agustinamu/ha-inspire).
+"""
 
 from esphome import automation, pins
 import esphome.codegen as cg
-from esphome.components import spi, text_sensor
+from esphome.components import spi
 import esphome.config_validation as cv
 from esphome.const import CONF_ID, CONF_TRIGGER_ID
 
 CODEOWNERS = ["@agustinamu"]
 DEPENDENCIES = ["spi"]
-AUTO_LOAD = ["text_sensor"]
 MULTI_CONF = False
 
-CONF_INSPIRE_ID = "inspire_id"
 CONF_CE_PIN = "ce_pin"
-CONF_ULTIMO_MANDO = "ultimo_mando"
 CONF_TRANSMITIR = "transmitir"
 CONF_ON_OIDO = "on_oido"
 
@@ -28,9 +28,6 @@ CONFIG_SCHEMA = (
         {
             cv.GenerateID(): cv.declare_id(Inspire),
             cv.Required(CONF_CE_PIN): pins.gpio_output_pin_schema,
-            cv.Optional(CONF_ULTIMO_MANDO): text_sensor.text_sensor_schema(
-                icon="mdi:remote"
-            ),
             # false: no emite nada, solo lo escribe en el log (pruebas).
             cv.Optional(CONF_TRANSMITIR, default=True): cv.boolean,
             # Cada pulsación nueva de un mando: variables mando («A5 5A»), orden (int), mantenida.
@@ -51,9 +48,6 @@ async def to_code(config):
     ce = await cg.gpio_pin_expression(config[CONF_CE_PIN])
     cg.add(var.set_ce_pin(ce))
     cg.add(var.set_transmitir(config[CONF_TRANSMITIR]))
-    if conf := config.get(CONF_ULTIMO_MANDO):
-        sens = await text_sensor.new_text_sensor(conf)
-        cg.add(var.set_ultimo_mando(sens))
     for conf in config.get(CONF_ON_OIDO, []):
         trigger = cg.new_Pvariable(conf[CONF_TRIGGER_ID], var)
         await automation.build_automation(
