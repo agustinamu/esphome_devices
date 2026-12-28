@@ -34,8 +34,7 @@ Dashboard táctil para impresoras Bambu Lab P1S/X1C con pantalla de 5 pulgadas.
 ### Página Motion
 - Control **XY** del cabezal (+/-1mm, +/-10mm, Home)
 - Control **Z** de la cama (posiciones absolutas: 250, 150, 50mm, Home)
-- Página **Filament**: cargar/descargar (PLA/PETG/TPU), EXTRUDE/RETRACT (boquilla ≥ 170 °C) y
-  selector de bobina de Spoolman (**SPOOLS**)
+- Página **Filament**: cargar/descargar (PLA/PETG/TPU) y EXTRUDE/RETRACT (boquilla ≥ 170 °C)
 - Motion, presets y ENFRIAR se bloquean mientras imprime (aviso en pantalla)
 
 ### Página Info
@@ -74,8 +73,6 @@ Dashboard táctil para impresoras Bambu Lab P1S/X1C con pantalla de 5 pulgadas.
 3. **[ha-bambulab](https://github.com/greghesp/ha-bambulab)** instalado via HACS
 4. Impresora Bambu Lab P1S o X1C conectada a Home Assistant
 5. **bambu-plate-analyzer** (integración propia) para la página Skip objects
-6. Para el selector de bobinas: `sensor.spoolman_inventario` con atributo `items`
-   («id:nombre:gramos|...»; plantilla en el paquete `impresora3d.yaml` de HA)
 
 ## Configuración
 
@@ -151,7 +148,6 @@ guition-jc8048w550-bambu/
         ├── motion_xy.yaml      # Control XY
         ├── motion_z.yaml       # Control Z
         ├── filament.yaml       # Carga/descarga, extrusión
-        ├── filament_select.yaml # Selector de bobina (Spoolman)
         ├── skip_objects.yaml   # Omitir objetos
         ├── confirm_pause.yaml  # Diálogo confirmación pause
         ├── confirm_stop.yaml   # Diálogo confirmación stop
