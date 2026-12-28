@@ -4,6 +4,9 @@
 packages:
   base: !include ../common/guition-jc8048w550-base.yaml
 
+# lv_obj_set_hidden() necesita LVGL 9.6 (probado con esta versión de ESPHome).
+esphome:
+  min_version: 2026.12.2
 
 # Globals para auto-dim y screensaver
 globals:
@@ -288,7 +291,7 @@ script:
       - lvgl.label.update:
           id: lbl_skip_count
           text: !lambda |-
-            static char buf[16];
+            static char buf[24];
             int n = (int)id(printable_objects_count).state;
             if (n <= 0) return "";
             snprintf(buf, sizeof(buf), "%d objetos", n);
@@ -432,7 +435,7 @@ script:
             if (c2 == std::string::npos || c2 <= c1) c2 = pipe;
             std::string name = data.substr(c1 + 1, c2 - c1 - 1);
             lv_label_set_text(labels[count], name.c_str());
-            lv_obj_clear_flag(rows[count], LV_OBJ_FLAG_HIDDEN);
+            lv_obj_set_hidden(rows[count], false);
             int obj_id = atoi(data.c_str() + pos);
             ids[count] = obj_id;
             bool is_done = std::find(done_ids.begin(), done_ids.end(), obj_id) != done_ids.end();
@@ -455,16 +458,16 @@ script:
               int h = std::max((y2 - y1) * kPlateDstSize / kPlateSrcSize, kMinTouchTarget);
               lv_obj_set_pos(overlays[count], sx1, sy1);
               lv_obj_set_size(overlays[count], w, h);
-              lv_obj_clear_flag(overlays[count], LV_OBJ_FLAG_HIDDEN);
+              lv_obj_set_hidden(overlays[count], false);
             } else {
-              lv_obj_add_flag(overlays[count], LV_OBJ_FLAG_HIDDEN);
+              lv_obj_set_hidden(overlays[count], true);
             }
             pos = pipe + 1;
             count++;
           }
           for (int i = count; i < 16; i++) {
-            lv_obj_add_flag(rows[i], LV_OBJ_FLAG_HIDDEN);
-            lv_obj_add_flag(overlays[i], LV_OBJ_FLAG_HIDDEN);
+            lv_obj_set_hidden(rows[i], true);
+            lv_obj_set_hidden(overlays[i], true);
           }
           // Lista distinta (otra impresión): la selección anterior ya no vale. Si solo
           // cambian los omitidos, se conserva lo marcado salvo lo ya omitido.

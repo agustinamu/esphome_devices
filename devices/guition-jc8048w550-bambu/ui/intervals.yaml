@@ -30,8 +30,7 @@ interval:
           int c = esphome::api::global_api_server->is_connected() ? 1 : 0;
           if (c != last) {
             last = c;
-            if (c) lv_obj_add_flag(id(lbl_no_ha), LV_OBJ_FLAG_HIDDEN);
-            else lv_obj_clear_flag(id(lbl_no_ha), LV_OBJ_FLAG_HIDDEN);
+            lv_obj_set_hidden(id(lbl_no_ha), c);
           }
 
       # Auto-dim despues de 60s (si no esta en modo "siempre encendida")
@@ -56,113 +55,86 @@ interval:
                 id: backlight
                 brightness: 5%
 
+  # Home y Controls. LVGL repinta la etiqueta en cada set_text aunque el texto sea el
+  # mismo, así que solo se toca cuando cambia.
   - interval: 2s
     then:
-      # Hora estimada de fin
-      - lvgl.label.update:
-          id: lbl_finish_time
-          text: !lambda |-
-            static char buf[10];
-            float hours_remaining = id(print_time_remaining).state;
-            if (isnan(hours_remaining) || hours_remaining <= 0) return "--:--";
-            auto now = id(ha_time).now();
-            if (!now.is_valid()) return "--:--";
-            int total_mins = now.hour * 60 + now.minute + (int)(hours_remaining * 60);
-            int finish_hour = (total_mins / 60) % 24;
-            int finish_min = total_mins % 60;
-            snprintf(buf, sizeof(buf), "%02d:%02d", finish_hour, finish_min);
-            return buf;
+      - lambda: |-
+          auto set = [](lv_obj_t *label, const char *text) {
+            if (strcmp(lv_label_get_text(label), text) != 0) lv_label_set_text(label, text);
+          };
+          char buf[32];
+          const bool online = id(printer_online).state;
+          const float progress = id(print_progress).state;
+          const float remaining = id(print_time_remaining).state;  // horas
 
-      - lvgl.label.update:
-          id: lbl_progress
-          text: !lambda |-
-            static char buf[8];
-            float pr = id(print_progress).state;
-            if (isnan(pr)) return "--%";
-            snprintf(buf, sizeof(buf), "%.0f%%", pr);
-            return buf;
+          // Hora estimada de fin
+          auto now = id(ha_time).now();
+          if (isnan(remaining) || remaining <= 0 || !now.is_valid()) {
+            set(id(lbl_finish_time), "--:--");
+          } else {
+            int mins = now.hour * 60 + now.minute + (int) (remaining * 60);
+            snprintf(buf, sizeof(buf), "%02d:%02d", (mins / 60) % 24, mins % 60);
+            set(id(lbl_finish_time), buf);
+          }
+
+          // Progreso
+          if (isnan(progress)) {
+            set(id(lbl_progress), "--%");
+          } else {
+            snprintf(buf, sizeof(buf), "%.0f%%", progress);
+            set(id(lbl_progress), buf);
+          }
+
+          // Tiempo restante y duración total estimada
+          auto set_hours = [&](lv_obj_t *label, float hours) {
+            long mins = lroundf(hours * 60);
+            snprintf(buf, sizeof(buf), "%ld:%02ld", mins / 60, mins % 60);
+            set(label, buf);
+          };
+          if (isnan(remaining)) set(id(lbl_remaining), "--:--");
+          else set_hours(id(lbl_remaining), remaining);
+          if (isnan(remaining) || isnan(progress) || progress <= 0.5f) set(id(lbl_total_duration), "--:--");
+          else if (progress >= 99.9f) set(id(lbl_total_duration), "0:00");
+          else set_hours(id(lbl_total_duration), remaining * 100.0f / (100.0f - progress));
+
+          // Temperaturas en Home
+          auto set_temp = [&](lv_obj_t *label, float temp) {
+            if (!online || isnan(temp)) { set(label, "---"); return; }
+            snprintf(buf, sizeof(buf), "%.0f", temp);
+            set(label, buf);
+          };
+          set_temp(id(lbl_nozzle), id(nozzle_temp).state);
+          set_temp(id(lbl_bed), id(bed_temp).state);
+          static int last_online = -1;
+          if (online != last_online) {
+            last_online = online;
+            const lv_color_t color = lv_color_hex(online ? 0xFFFFFF : 0x555555);
+            lv_obj_set_style_text_color(id(lbl_nozzle), color, 0);
+            lv_obj_set_style_text_color(id(lbl_bed), color, 0);
+          }
+
+          // Capas
+          const float layer = id(current_layer).state, layers = id(total_layers).state;
+          if (isnan(layer) || isnan(layers)) {
+            set(id(lbl_layers), "-- / --");
+          } else {
+            snprintf(buf, sizeof(buf), "%.0f / %.0f", layer, layers);
+            set(id(lbl_layers), buf);
+          }
+
+          // Temperatura actual / objetivo en Controls
+          auto set_pair = [&](lv_obj_t *label, float temp, float target) {
+            if (isnan(temp) || isnan(target)) { set(label, "---°C / ---°C"); return; }
+            snprintf(buf, sizeof(buf), "%.0f°C / %.0f°C", temp, target);
+            set(label, buf);
+          };
+          set_pair(id(lbl_nozzle_ctrl), id(nozzle_temp).state, id(nozzle_target).state);
+          set_pair(id(lbl_bed_ctrl), id(bed_temp).state, id(bed_target).state);
 
       - lvgl.bar.update:
           id: progress_bar
           value: !lambda 'float pr = id(print_progress).state; return isnan(pr) ? 0 : (int) pr;'
-
-      - lvgl.label.update:
-          id: lbl_remaining
-          text: !lambda |-
-            static char buf[16];
-            float hours = id(print_time_remaining).state;
-            if (isnan(hours)) return "--:--";
-            long mins = lroundf(hours * 60);
-            snprintf(buf, sizeof(buf), "%ld:%02ld", mins / 60, mins % 60);
-            return buf;
-
-      - lvgl.label.update:
-          id: lbl_total_duration
-          text: !lambda |-
-            static char buf[16];
-            float remaining = id(print_time_remaining).state;
-            float progress = id(print_progress).state;
-            if (isnan(remaining) || isnan(progress) || progress <= 0.5f) return "--:--";
-            if (progress >= 99.9f) {
-              // Casi terminado, total ≈ elapsed
-              return "0:00";
-            }
-            float total = remaining * 100.0f / (100.0f - progress);
-            long mins = lroundf(total * 60);
-            snprintf(buf, sizeof(buf), "%ld:%02ld", mins / 60, mins % 60);
-            return buf;
-
-      - lvgl.label.update:
-          id: lbl_nozzle
-          text: !lambda |-
-            static char buf[16];
-            float t = id(nozzle_temp).state;
-            if (!id(printer_online).state || isnan(t)) return "---";
-            snprintf(buf, sizeof(buf), "%.0f", t);
-            return buf;
-          text_color: !lambda |-
-            if (id(printer_online).state) return lv_color_hex(0xFFFFFF);
-            return lv_color_hex(0x555555);
-
-      - lvgl.label.update:
-          id: lbl_bed
-          text: !lambda |-
-            static char buf[16];
-            float t = id(bed_temp).state;
-            if (!id(printer_online).state || isnan(t)) return "---";
-            snprintf(buf, sizeof(buf), "%.0f", t);
-            return buf;
-          text_color: !lambda |-
-            if (id(printer_online).state) return lv_color_hex(0xFFFFFF);
-            return lv_color_hex(0x555555);
-
-      - lvgl.label.update:
-          id: lbl_layers
-          text: !lambda |-
-            static char buf[16];
-            float c = id(current_layer).state, t = id(total_layers).state;
-            if (isnan(c) || isnan(t)) return "-- / --";
-            snprintf(buf, sizeof(buf), "%.0f / %.0f", c, t);
-            return buf;
-
-      # === CONTROLS PAGE ===
-      - lvgl.label.update:
-          id: lbl_nozzle_ctrl
-          text: !lambda |-
-            static char buf[24];
-            float c = id(nozzle_temp).state, t = id(nozzle_target).state;
-            if (isnan(c) || isnan(t)) return "---°C / ---°C";
-            snprintf(buf, sizeof(buf), "%.0f°C / %.0f°C", c, t);
-            return buf;
-
-      - lvgl.label.update:
-          id: lbl_bed_ctrl
-          text: !lambda |-
-            static char buf[24];
-            float c = id(bed_temp).state, t = id(bed_target).state;
-            if (isnan(c) || isnan(t)) return "---°C / ---°C";
-            snprintf(buf, sizeof(buf), "%.0f°C / %.0f°C", c, t);
-            return buf;
 
   # Info page: datos que cambian lento (WiFi, IP, uptime, status). Interval propio
   # lento (10s) para no recargar el interval principal con widgets poco visibles.
@@ -258,23 +230,18 @@ interval:
             bool has_error = id(print_error).state || id(hms_error).state;
             if (!has_error) return true;
             return (millis() / 500) % 2 == 0;
-      - lvgl.label.update:
-          id: icon_nozzle
-          text_color: !lambda |-
-            if (!id(printer_online).state) return lv_color_hex(0x555555);
-            float current = id(nozzle_temp).state;
-            float target = id(nozzle_target).state;
-            if (target > 0 && current < target - 2) {
-              return ((millis() / 500) % 2 == 0) ? lv_color_hex(0xFF8800) : lv_color_hex(0xFFAA00);
-            }
-            return lv_color_hex(0x00AE42);
-      - lvgl.label.update:
-          id: icon_bed
-          text_color: !lambda |-
-            if (!id(printer_online).state) return lv_color_hex(0x555555);
-            float current = id(bed_temp).state;
-            float target = id(bed_target).state;
-            if (target > 0 && current < target - 2) {
-              return ((millis() / 500) % 2 == 0) ? lv_color_hex(0xFF8800) : lv_color_hex(0xFFAA00);
-            }
-            return lv_color_hex(0x00AE42);
+      # Naranja parpadeando = calentando. Solo se repinta al cambiar de color.
+      - lambda: |-
+          auto heat_color = [](float temp, float target) -> uint32_t {
+            if (!id(printer_online).state) return 0x555555;
+            if (target > 0 && temp < target - 2) return (millis() / 500) % 2 == 0 ? 0xFF8800 : 0xFFAA00;
+            return 0x00AE42;
+          };
+          auto paint = [](lv_obj_t *icon, uint32_t color, uint32_t &last) {
+            if (color == last) return;
+            last = color;
+            lv_obj_set_style_text_color(icon, lv_color_hex(color), 0);
+          };
+          static uint32_t last_nozzle = 0, last_bed = 0;
+          paint(id(icon_nozzle), heat_color(id(nozzle_temp).state, id(nozzle_target).state), last_nozzle);
+          paint(id(icon_bed), heat_color(id(bed_temp).state, id(bed_target).state), last_bed);

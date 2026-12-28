@@ -40,13 +40,6 @@ font:
     size: 24
     bpp: 4
     glyphs:
-      - "\U000F05A9"  # wifi
-      - "\U000F0A60"  # ip-network
-      - "\U000F0150"  # clock
-      - "\U000F02FC"  # information
-      - "\U000F05E0"  # checkbox-marked-circle (check ok)
-      - "\U000F0028"  # alert-circle
-      - "\U000F07F3"  # sd
       - "\U000F0131"  # checkbox-blank-outline
       - "\U000F0134"  # checkbox-marked
       - "\U000F04E2"  # skip-next (objeto ya omitido)
@@ -60,12 +53,6 @@ font:
       - "\U000F0493"  # tune-vertical
       - "\U000F0C90"  # crosshairs-gps (motion)
       - "\U000F02FC"  # information
-      - "\U000F18B8"  # printer-3d-nozzle
-      - "\U000F0157"  # bed (radiator)
-      - "\U000F0238"  # lightbulb
-      - "\U000F03E4"  # pause
-      - "\U000F040A"  # play
-      - "\U000F04DB"  # stop
       - "\U000F05A9"  # wifi
       - "\U000F0E4B"  # layers
       - "\U000F0150"  # clock
@@ -76,12 +63,7 @@ font:
       - "\U000F0028"  # alert-circle
       - "\U000F05E0"  # checkbox-marked-circle (check ok)
       - "\U000F0141"  # chevron-left (back)
-      - "\U000F0142"  # chevron-right (next)
-      - "\U000F08BC"  # reload (filament)
-      - "\U000F0B30"  # transfer-up (load)
-      - "\U000F0B2F"  # transfer-down (unload)
       - "\U000F0210"  # fan
-      - "\U000F0336"  # lightbulb-off
       - "\U000F0335"  # lightbulb-on (screen always-on toggle)
       - "\U000F0A60"  # ip-network
       - "\U000F07F3"  # sd
@@ -93,8 +75,6 @@ font:
     size: 48
     bpp: 4
     glyphs:
-      - "\U000F004D"  # arrow-up
-      - "\U000F0045"  # arrow-down
       - "\U000F0A12"  # home-automation
       - "\U000F18B8"  # printer-3d-nozzle
       - "\U000F0157"  # bed (radiator)
@@ -102,14 +82,10 @@ font:
       - "\U000F040A"  # play
       - "\U000F04DB"  # stop
       - "\U000F0238"  # lightbulb-on
-      - "\U000F0E4B"  # layers
-      - "\U000F02DC"  # home
       - "\U000F0C90"  # crosshairs-gps (tool head)
-      - "\U000F0141"  # chevron-left (back)
       - "\U000F0493"  # tune-vertical (presets)
       - "\U000F0336"  # lightbulb-off
       - "\U000F08BC"  # reload (filament)
       - "\U000F0B30"  # transfer-up (load)
       - "\U000F0B2F"  # transfer-down (unload)
       - "\U000F0210"  # fan
-      - "\U000F0150"  # clock
